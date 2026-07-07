@@ -1,4 +1,4 @@
-from logger import logger
+from loguru import logger
 
 def transform(dataframe):
 
