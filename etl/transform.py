@@ -1,6 +1,5 @@
 from logger import logger
 
-
 def transform(dataframe):
 
     before = len(dataframe)

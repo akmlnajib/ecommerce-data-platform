@@ -1,30 +1,28 @@
 from tqdm import tqdm
 from loguru import logger
-
 from config import load_config
 from database import engine
+from process import process_dataset
 
-from extract import extract
-from transform import transform
-from load import load
-from save_processed import save_processed
 
-config = load_config()
+def main():
 
-for table_name, info in tqdm(config.items()):
+    config = load_config()
 
-    try:
+    for table_name, info in tqdm(config.items(), desc="Processing datasets"):
 
-        dataframe = extract(info["path"])
+        try:
+            process_dataset(
+                table_name=table_name,
+                file_path=info["path"],
+                engine=engine
+            )
 
-        dataframe = transform(dataframe)
+        except Exception:
+            logger.exception(f"Failed processing '{table_name}'")
 
-        save_processed(dataframe, table_name)
+    logger.success("ETL Pipeline Completed")
 
-        load(dataframe, table_name, engine)
 
-    except Exception as e:
-
-        logger.exception(e)
-
-logger.info("ETL process completed")
+if __name__ == "__main__":
+    main()

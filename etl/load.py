@@ -13,4 +13,4 @@ def load(dataframe, table_name, engine):
         chunksize=10000
     )
 
-    logger.info(f"{table_name} loaded successfully")
+    logger.info(f"{table_name} loaded")
