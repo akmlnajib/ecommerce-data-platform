@@ -1,16 +1,15 @@
 from loguru import logger
 
-
 def load(dataframe, table_name, engine):
 
-    logger.info(f"Loading {table_name}")
-
     dataframe.to_sql(
-        table_name,
-        engine,
+        name=table_name,
+        con=engine,
+        schema="raw",
         if_exists="replace",
         index=False,
-        chunksize=10000
+        chunksize=10000,
+        method="multi"
     )
 
-    logger.info(f"{table_name} loaded")
+    logger.success(f"Loaded raw.{table_name}")
