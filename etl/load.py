@@ -1,11 +1,11 @@
 from logger import logger
 
 
-def load(df, table_name, engine):
+def load(dataframe, table_name, engine):
 
     logger.info(f"Loading {table_name}")
 
-    df.to_sql(
+    dataframe.to_sql(
         table_name,
         engine,
         if_exists="replace",

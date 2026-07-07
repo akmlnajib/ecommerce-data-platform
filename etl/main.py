@@ -1,7 +1,9 @@
 from tqdm import tqdm
-from logger import logger
+from loguru import logger
+
 from config import load_config
 from database import engine
+
 from extract import extract
 from transform import transform
 from load import load
@@ -13,13 +15,13 @@ for table_name, info in tqdm(config.items()):
 
     try:
 
-        df = extract(info["path"])
+        dataframe = extract(info["path"])
 
-        df = transform(df)
+        dataframe = transform(dataframe)
 
-        save_processed(df, table_name)
+        save_processed(dataframe, table_name)
 
-        load(df, table_name, engine)
+        load(dataframe, table_name, engine)
 
     except Exception as e:
 

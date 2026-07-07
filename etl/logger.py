@@ -1,6 +1,6 @@
 from loguru import logger
 
-from etl.core.utils import ensure_directory
+from utils import ensure_directory
 
 ensure_directory("logs")
 
