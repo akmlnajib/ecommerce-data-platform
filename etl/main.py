@@ -27,4 +27,4 @@ for table_name, info in tqdm(config.items()):
 
         logger.exception(e)
 
-logger.info("Pipeline Finished")
+logger.info("ETL process completed")

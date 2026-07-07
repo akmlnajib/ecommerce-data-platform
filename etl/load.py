@@ -13,4 +13,4 @@ def load(df, table_name, engine):
         chunksize=10000
     )
 
-    logger.info(f"{table_name} berhasil dimasukkan ke PostgreSQL")
+    logger.info(f"{table_name} loaded successfully")
