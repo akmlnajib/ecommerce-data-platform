@@ -1,7 +1,5 @@
 import pandas as pd
-
-from loguru import logger
-
+from logger import logger
 from utils import file_exists
 
 

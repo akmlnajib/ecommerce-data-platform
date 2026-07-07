@@ -1,9 +1,7 @@
 from tqdm import tqdm
-from loguru import logger
-
+from logger import logger
 from config import load_config
 from database import engine
-
 from extract import extract
 from transform import transform
 from load import load
