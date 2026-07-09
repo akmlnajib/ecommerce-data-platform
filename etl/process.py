@@ -15,6 +15,11 @@ def process_dataset(table_name: str, file_path: str, engine):
     logger.info(f"Processing {table_name}")
 
     dataframe = extract(file_path)
+from etl.ge_validation import validate_dataframe
+        validate_dataframe(
+        table_name,
+        dataframe
+    )
     validate_dataframe(dataframe, table_name)
     check_missing_values(dataframe)
     check_duplicate_rows(dataframe)
