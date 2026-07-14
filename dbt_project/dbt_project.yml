@@ -1,0 +1,34 @@
+name: 'nyc_taxi'
+version: '1.0.0'
+config-version: 2
+
+# Profile to use (must match profiles.yml)
+profile: 'nyc_taxi'
+
+# Paths
+model-paths:    ["models"]
+analysis-paths: ["analyses"]
+test-paths:     ["tests"]
+seed-paths:     ["seeds"]
+macro-paths:    ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+# Model materialisation defaults per layer
+models:
+  nyc_taxi:
+    staging:
+      +schema: staging          # → warehouse.staging.*
+      +materialized: view       # lightweight views
+      +tags: ["staging"]
+    intermediate:
+      +schema: intermediate     # → warehouse.intermediate.*
+      +materialized: table      # persisted for performance
+      +tags: ["intermediate"]
+    mart:
+      +schema: mart             # → warehouse.mart.*
+      +materialized: table      # final analytics tables
+      +tags: ["mart"]

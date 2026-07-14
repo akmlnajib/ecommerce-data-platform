@@ -1,0 +1,66 @@
+version: 2
+
+models:
+  - name: mart_daily_summary
+    description: "Daily KPI aggregation of NYC Yellow Taxi trips. One row per day."
+    columns:
+      - name: pickup_date
+        description: "Trip pickup date."
+        tests:
+          - not_null
+          - unique
+      - name: total_trips
+        description: "Total number of trips on this day."
+        tests:
+          - not_null
+      - name: total_revenue
+        description: "Sum of total_amount for all trips."
+        tests:
+          - not_null
+      - name: avg_fare_per_trip
+        description: "Average fare per trip."
+      - name: avg_tip_pct
+        description: "Average tip as % of fare."
+      - name: avg_speed_mph
+        description: "Average trip speed in mph."
+
+  - name: mart_zone_revenue
+    description: "Revenue and performance metrics grouped by pickup location zone."
+    columns:
+      - name: pickup_location_id
+        description: "TLC Taxi Zone location ID."
+        tests:
+          - not_null
+          - unique
+      - name: total_trips
+        description: "Total trips originating from this zone."
+        tests:
+          - not_null
+      - name: total_revenue
+        description: "Total revenue from this zone."
+        tests:
+          - not_null
+      - name: revenue_rank
+        description: "Revenue rank among all zones (1 = highest)."
+
+  - name: mart_hourly_pattern
+    description: >
+      Trip volume and revenue broken down by hour-of-day and day-of-week.
+      Used for heatmap visualizations.
+    columns:
+      - name: pickup_hour
+        description: "Hour of pickup (0–23)."
+        tests:
+          - not_null
+      - name: pickup_day_of_week
+        description: "Day of week (0=Monday … 6=Sunday)."
+        tests:
+          - not_null
+      - name: day_of_week_label
+        description: "Human-readable day name."
+        tests:
+          - not_null
+      - name: total_trips
+        description: "Number of trips in this hour/day slot."
+        tests:
+          - not_null

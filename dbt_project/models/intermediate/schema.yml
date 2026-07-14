@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: int_taxi_trips
+    description: >
+      Enriched taxi trips table with derived business metrics.
+      Adds speed, revenue per mile, tip %, and human-readable labels.
+    columns:
+      - name: pickup_datetime
+        tests:
+          - not_null
+      - name: avg_speed_mph
+        description: "Average speed in mph (null if duration is zero)."
+      - name: revenue_per_mile
+        description: "Total revenue divided by trip distance."
+      - name: tip_percentage
+        description: "Tip as % of fare amount."
+      - name: payment_type_label
+        description: "Human-readable payment method."
+        tests:
+          - accepted_values:
+              values: ["Credit Card", "Cash", "No Charge", "Dispute", "Unknown", "Voided Trip", "Other"]
+      - name: day_of_week_label
+        description: "Human-readable day name."
+        tests:
+          - accepted_values:
+              values: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]

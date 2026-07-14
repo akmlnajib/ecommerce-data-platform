@@ -1,0 +1,93 @@
+version: 2
+
+# ── Source definition (raw layer loaded by ETL) ───────────────────────────────
+sources:
+  - name: raw
+    description: "Raw data loaded directly from Parquet files by the Python ETL pipeline."
+    database: warehouse
+    schema: raw
+    tables:
+      - name: yellow_taxi_trips
+        description: "Cleaned & filtered NYC Yellow Taxi trip records (2025-07)."
+        columns:
+          - name: tpep_pickup_datetime
+            description: "Trip start timestamp."
+          - name: tpep_dropoff_datetime
+            description: "Trip end timestamp."
+          - name: passenger_count
+            description: "Number of passengers (1–6)."
+          - name: trip_distance
+            description: "Trip distance in miles."
+          - name: fare_amount
+            description: "Metered fare amount in USD."
+          - name: total_amount
+            description: "Total charge including tips, tolls, and surcharges."
+          - name: trip_duration_minutes
+            description: "Computed trip duration in minutes."
+          - name: pickup_date
+            description: "Date portion of pickup timestamp."
+          - name: pickup_hour
+            description: "Hour portion of pickup timestamp (0–23)."
+          - name: time_of_day
+            description: "Bucketed time label: Morning / Afternoon / Evening / Night."
+
+# ── Staging model docs & tests ────────────────────────────────────────────────
+models:
+  - name: stg_yellow_taxi
+    description: >
+      Cleaned and typed staging view of raw NYC Yellow Taxi trips.
+      Filters out invalid records and standardises column names and types.
+    columns:
+      - name: vendor_id
+        description: "TPEP provider (1=Creative Mobile Tech, 2=VeriFone Inc.)."
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2]
+
+      - name: pickup_datetime
+        description: "Trip pickup timestamp."
+        tests:
+          - not_null
+
+      - name: dropoff_datetime
+        description: "Trip drop-off timestamp."
+        tests:
+          - not_null
+
+      - name: passenger_count
+        description: "Number of passengers."
+        tests:
+          - not_null
+
+      - name: trip_distance_miles
+        description: "Trip distance in miles (> 0)."
+        tests:
+          - not_null
+
+      - name: fare_amount
+        description: "Metered fare in USD."
+        tests:
+          - not_null
+
+      - name: total_amount
+        description: "Total amount charged."
+        tests:
+          - not_null
+
+      - name: payment_type
+        description: "Payment method code."
+        tests:
+          - accepted_values:
+              values: [1, 2, 3, 4, 5, 6]
+
+      - name: trip_duration_minutes
+        description: "Trip duration in minutes (1–360)."
+        tests:
+          - not_null
+
+      - name: time_of_day
+        description: "Time-of-day bucket."
+        tests:
+          - accepted_values:
+              values: ["Morning", "Afternoon", "Evening", "Night"]

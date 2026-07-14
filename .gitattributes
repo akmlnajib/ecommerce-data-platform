@@ -1,0 +1,6 @@
+# Enforce Unix line endings for shell scripts (important for Docker on Windows)
+*.sh text eol=lf
+*.sql text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf

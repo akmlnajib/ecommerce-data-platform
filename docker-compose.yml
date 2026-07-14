@@ -1,59 +1,154 @@
-version: "3.9"
 
+# ─── Common Airflow config ──────────────────────────────────────────────────
+x-airflow-common:
+  &airflow-common
+  build:
+    context: .
+    dockerfile: Dockerfile
+  environment:
+    &airflow-common-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres:5432/airflow
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
+    AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+    AIRFLOW__API__AUTH_BACKENDS: 'airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session'
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: 'true'
+    AIRFLOW__WEBSERVER__SECRET_KEY: nyc-taxi-airflow-secret-key
+    # Warehouse connection (used by ETL scripts & dbt)
+    WAREHOUSE_HOST: postgres
+    WAREHOUSE_PORT: '5432'
+    WAREHOUSE_DB: warehouse
+    WAREHOUSE_USER: warehouse
+    WAREHOUSE_PASSWORD: warehouse123
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./etl:/opt/airflow/etl
+    - ./dbt_project:/opt/airflow/dbt_project
+    - ./data:/opt/airflow/data
+    - ./logs:/opt/airflow/logs
+    - ./plugins:/opt/airflow/plugins
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+# ─── Services ───────────────────────────────────────────────────────────────
 services:
 
+  # ── PostgreSQL (Data Warehouse + Airflow metadata) ──
   postgres:
     image: postgres:16
-    container_name: postgres_dw
-
-    restart: always
-
+    container_name: nyc_taxi_postgres
     environment:
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: admin123
-      POSTGRES_DB: ecommerce_dw
-
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres123}
+      POSTGRES_DB: postgres
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./scripts/init_db.sh:/docker-entrypoint-initdb.d/init_db.sh
     ports:
       - "5432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
 
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
+  # ── Airflow Init (runs once) ─────────────────────────────────────────────
+  airflow-init:
+    <<: *airflow-common
+    container_name: nyc_taxi_airflow_init
+    user: "0:0"
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        set -e
 
-  pgadmin:
-    image: dpage/pgadmin4
+        echo "Waiting for DB..."
 
-    container_name: pgadmin
+        mkdir -p \
+          /opt/airflow/logs \
+          /opt/airflow/plugins \
+          /opt/airflow/dags
 
-    restart: always
+        chown -R ${AIRFLOW_UID:-50000}:0 /opt/airflow
+        chmod -R g+rwX /opt/airflow
 
+        airflow db migrate
+        airflow users create \
+          --username admin \
+          --firstname Admin \
+          --lastname User \
+          --role Admin \
+          --email admin@nyctaxi.local \
+          --password admin &&
+        echo "✅ Airflow initialized!"
     environment:
-      PGADMIN_DEFAULT_EMAIL: admin@admin.com
-      PGADMIN_DEFAULT_PASSWORD: admin
+      <<: *airflow-common-env
+      _AIRFLOW_DB_MIGRATE: "true"
 
+    restart: "no"
+
+  # ── Airflow Webserver ────────────────────────────────────────────────────
+  airflow-webserver:
+    <<: *airflow-common
+    container_name: nyc_taxi_airflow_web
+    command: webserver
     ports:
-      - "5050:80"
-
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
     depends_on:
-      - postgres
+      airflow-init:
+        condition: service_completed_successfully
 
-  minio:
-    image: minio/minio
+  # ── Airflow Scheduler ────────────────────────────────────────────────────
+  airflow-scheduler:
+    <<: *airflow-common
+    container_name: nyc_taxi_airflow_scheduler
+    command: scheduler
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8974/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
 
-    container_name: minio
-
-    command: server /data --console-address ":9001"
-
+  # ── Metabase (Visualization) ────────────────────────────────────────────
+  # Lightweight BI tool, user friendly, access at http://localhost:3000
+  metabase:
+    image: metabase/metabase:latest
+    container_name: nyc_taxi_metabase
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
-
+      MB_DB_TYPE: h2
+      JAVA_OPTS: "-Xmx1g"
     ports:
-      - "9000:9000"
-      - "9001:9001"
-
+      - "3000:3000"
     volumes:
-      - minio_data:/data
+      - metabase-data:/metabase-data
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "-s", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
 
+# ─── Volumes ────────────────────────────────────────────────────────────────
 volumes:
-  postgres_data:
-  minio_data:
+  postgres-data:
+  metabase-data:
